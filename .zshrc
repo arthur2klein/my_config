@@ -228,3 +228,24 @@ if [[ -n $TMUX ]]; then
   add-zsh-hook preexec _tmux_cmd_preexec
   add-zsh-hook precmd _tmux_cmd_precmd
 fi
+
+autoload -Uz add-zle-hook-widget
+typeset -g _hist_preview_shown=0
+_hist_preview() {
+  if [[ $BUFFER != *'!'* ]]; then
+    (( _hist_preview_shown )) && { zle -M ''; _hist_preview_shown=0 }
+    return
+  fi
+  local ob=$BUFFER oc=$CURSOR
+  zle .expand-history 2>/dev/null
+  local expanded=$BUFFER
+  BUFFER=$ob CURSOR=$oc
+  if [[ $expanded != $ob ]]; then
+    zle -M "↳ $expanded"
+    _hist_preview_shown=1
+  elif (( _hist_preview_shown )); then
+    zle -M ''
+    _hist_preview_shown=0
+  fi
+}
+add-zle-hook-widget line-pre-redraw _hist_preview
